@@ -244,6 +244,18 @@ export class Config {
     return join(HOME, 'Android', 'Sdk');
   }
 
+  // adb, the emulator and agent-device read these from their own environment, whoever starts them:
+  // the entry point exports a settings file's values (machine.env of a computer several accounts share)
+  // into vysu's process, as a sourced file would, so all of them use this account's SDK and adb server.
+  get androidEnv(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const k of ['ANDROID_HOME', 'ANDROID_SDK_ROOT', 'ANDROID_ADB_SERVER_PORT', 'ADB_EMU']) {
+      const v = this.fileVars.get(k);
+      if (v) out[k] = v;
+    }
+    return out;
+  }
+
   // A config path, absolute or relative to the project dir: how a config names a folder of its repo.
   projectPath(p: string): string {
     if (!p) return '';

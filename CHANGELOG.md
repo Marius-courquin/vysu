@@ -7,6 +7,9 @@
   served the whole machine and found every account's emulators on 5554-5585: on a shared Mac mini, an
   agent account's vysu saw and aimed at a person's emulator, which its locks knew nothing about. The
   emulator now starts on the first free console port of the range (`-port`); nothing changes without it.
+  The Android keys of a settings file (`ANDROID_HOME`, `ANDROID_SDK_ROOT`, `ANDROID_ADB_SERVER_PORT`,
+  `ADB_EMU`) now reach adb, the emulator and agent-device: only the commands started through the
+  project's environment saw them, so an SDK named in `machine.env` was found but its adb was not.
 
 ## 0.16.0 — 2026-11-26
 

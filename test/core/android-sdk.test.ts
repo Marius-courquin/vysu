@@ -6,6 +6,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Config } from '../../src/core/config.ts';
 
+test('the Android environment a settings file sets, handed to adb, the emulator and agent-device', () => {
+  const proj = mkdtempSync(join(tmpdir(), 'vysu-sdk-'));
+  mkdirSync(join(proj, '.vysu'));
+  writeFileSync(join(proj, '.vysu', 'config'), 'ANDROID_HOME=/opt/android-sdk\nANDROID_ADB_SERVER_PORT=5039\nADB_EMU=0\nVYSU_ANDROID_PORT=5600\n');
+  assert.deepEqual(Config.load({ VYSU_PROJECT_DIR: proj }, proj).androidEnv, {
+    ANDROID_HOME: '/opt/android-sdk',
+    ANDROID_ADB_SERVER_PORT: '5039',
+    ADB_EMU: '0',
+  });
+});
+
 test('ANDROID_HOME from the config wins over the environment, which wins over the default', () => {
   const proj = mkdtempSync(join(tmpdir(), 'vysu-sdk-'));
   mkdirSync(join(proj, '.vysu'));
