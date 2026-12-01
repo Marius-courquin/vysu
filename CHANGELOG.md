@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.0 — 2026-12-01
 
 - `VYSU_ANDROID_PORT`: a computer several accounts share gives each one its own range of emulator
   ports, in its `~/.vysu/machine.env`, with `ANDROID_ADB_SERVER_PORT` and `ADB_EMU=0`. One adb server
