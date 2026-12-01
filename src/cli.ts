@@ -40,6 +40,7 @@ async function main(argv: string[]): Promise<number> {
   try {
     const c = Config.load();
     setConfig(c);
+    Object.assign(process.env, c.androidEnv);
     if (!name) {
       process.stdout.write(usage());
       return 1;

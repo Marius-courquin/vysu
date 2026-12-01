@@ -36,7 +36,8 @@
 #                                           A boot waits for room: VYSU_IOS_MAX_BOOTED / VYSU_ANDROID_MAX_RUNNING (2 each)
 #                                           and VYSU_MEMORY_MIN_FREE (20 %), idle devices stopped first, then
 #                                           VYSU_LOCK_WAIT, then exit 1 naming what runs. Emulators: VYSU_ANDROID_MEMORY
-#                                           (3072), VYSU_ANDROID_CORES (2), cold boot unless VYSU_ANDROID_QUICKBOOT=1
+#                                           (3072), VYSU_ANDROID_CORES (2), cold boot unless VYSU_ANDROID_QUICKBOOT=1,
+#                                           on this account's own ports when VYSU_ANDROID_PORT is set
 #   vysu up ios|android --isolated [--port <n>] [--dir <mobile dir>]   a Metro for this owner alone, from its own
 #                                           checkout (default: the worktree the command runs in), on the next free
 #                                           port from 8082; the device is relaunched onto it. ~1-1.5 GB of RAM:

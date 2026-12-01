@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- `VYSU_ANDROID_PORT`: a computer several accounts share gives each one its own range of emulator
+  ports, in its `~/.vysu/machine.env`, with `ANDROID_ADB_SERVER_PORT` and `ADB_EMU=0`. One adb server
+  served the whole machine and found every account's emulators on 5554-5585: on a shared Mac mini, an
+  agent account's vysu saw and aimed at a person's emulator, which its locks knew nothing about. The
+  emulator now starts on the first free console port of the range (`-port`); nothing changes without it.
+  The Android keys of a settings file (`ANDROID_HOME`, `ANDROID_SDK_ROOT`, `ANDROID_ADB_SERVER_PORT`,
+  `ADB_EMU`) now reach adb, the emulator and agent-device: only the commands started through the
+  project's environment saw them, so an SDK named in `machine.env` was found but its adb was not.
+- `VYSU_ANDROID_GPU`: the emulator's `-gpu` mode, `host` as before. An account with no graphical session
+  cannot reach the GPU and its emulator never finished booting; `swiftshader_indirect` boots in 25 s.
+
 ## 0.16.0 — 2026-11-26
 
 - `VYSU_METRO_LOG`: the log of a shared Metro vysu did not start, for a workspace that runs its own and

@@ -18,7 +18,7 @@ import {
   type DeviceSeen,
 } from '../../src/mobile/reap.ts';
 import { metroRecordText, parseMetroRecord } from '../../src/mobile/metro.ts';
-import { emulatorArgs } from '../../src/mobile/pool.ts';
+import { androidGpu, androidPort, androidPortBase, emulatorArgs } from '../../src/mobile/pool.ts';
 import { fakeAndroid } from './fake-adb.ts';
 
 test('ps etime, as macOS and Linux print it', () => {
@@ -127,6 +127,25 @@ test('emulator flags: memory, cores, no audio, a cold boot unless quickboot, no 
   assert.ok(!quick.includes('-no-snapshot'));
   assert.ok(quick.includes('-no-window'));
   assert.equal(quick[quick.indexOf('-memory') + 1], '4096');
+});
+
+test('emulator port: none by default, the first free pair of the account range, refused when odd or full', async () => {
+  assert.ok(!emulatorArgs('pixel', { memory: '3072', cores: '2', headless: false, quickboot: false }).includes('-port'));
+  const ported = emulatorArgs('pixel', { memory: '3072', cores: '2', headless: true, quickboot: false, port: 5602 });
+  assert.deepEqual(ported.slice(0, 4), ['-avd', 'pixel', '-port', '5602']);
+  assert.equal(ported[ported.indexOf('-gpu') + 1], 'host');
+  const soft = emulatorArgs('pixel', { memory: '3072', cores: '2', headless: true, quickboot: false, gpu: 'swiftshader_indirect' });
+  assert.equal(soft[soft.indexOf('-gpu') + 1], 'swiftshader_indirect');
+  assert.equal(androidGpu(''), 'host');
+  assert.throws(() => androidGpu('host; rm'), /-gpu mode/);
+  assert.equal(androidPortBase(''), 0);
+  assert.equal(androidPortBase('5600'), 5600);
+  assert.throws(() => androidPortBase('5601'), /even port/);
+  assert.throws(() => androidPortBase('5000'), /even port/);
+  // 5600 taken (its console), 5603 taken (the adb port of 5602): 5604 is the first free pair.
+  const busy = new Set([5600, 5603]);
+  assert.equal(await androidPort(5600, async (p) => busy.has(p)), 5604);
+  await assert.rejects(androidPort(5600, async () => true), /no free emulator port/);
 });
 
 const posix = { skip: process.platform === 'win32' ? 'the fake adb is a shell script' : false };
