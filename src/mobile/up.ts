@@ -174,7 +174,7 @@ export async function mobileUp(p: Platform, args: string[]): Promise<void> {
     // left alone.
     if (!(await androidSerial())) {
       await admit('android', avd);
-      startEmulator(avd);
+      await startEmulator(avd);
       await waitAndroidSerial();
     }
     serial.value = await androidSerial();

@@ -25,7 +25,7 @@ import {
   owner,
   type Platform,
 } from '../core/hold.ts';
-import { isMac, pidAlive } from '../core/host.ts';
+import { isListening, isMac, pidAlive } from '../core/host.ts';
 import { run, spawnDetached } from '../core/proc.ts';
 import { hhmm, slug, sleep } from '../core/text.ts';
 import { adbSerial, simctlRest } from './passargs.ts';
@@ -431,10 +431,15 @@ async function iosBoot(): Promise<boolean> {
 // audio stack costs a thread per emulator. A cold boot by default (`-no-snapshot` loads none and saves
 // none, where `-no-snapshot-load` still wrote a 2-4 GB RAM image at every shutdown that nothing ever
 // read back); VYSU_ANDROID_QUICKBOOT=1 loads the AVD's quickboot snapshot and saves it again on exit.
-export function emulatorArgs(avd: string, o: { memory: string; cores: string; headless: boolean; quickboot: boolean }): string[] {
+// `-port` only when VYSU_ANDROID_PORT gives this account its own range (androidPort below).
+export function emulatorArgs(
+  avd: string,
+  o: { memory: string; cores: string; headless: boolean; quickboot: boolean; port?: number },
+): string[] {
   return [
     '-avd',
     avd,
+    ...(o.port ? ['-port', String(o.port)] : []),
     '-gpu',
     'host',
     '-memory',
@@ -456,16 +461,42 @@ const positive = (key: string, fallback: string): string => {
   return v;
 };
 
+// One adb server serves a whole machine and finds every emulator on the ports 5554-5585, whichever
+// account started it: on a computer several people share, one account's vysu would claim another's
+// emulator, which its locks know nothing about. VYSU_ANDROID_PORT gives this account a range of its own
+// (with ANDROID_ADB_SERVER_PORT and ADB_EMU=0 in the same machine.env, so its adb server neither
+// scans nor is reached by the others): the emulator takes the first console port of the range whose
+// pair (console, adb) nobody listens on. A connection, not lsof, which does not see another user's
+// sockets.
+export const ANDROID_PORT_SLOTS = 16;
+export function androidPortBase(raw: string): number {
+  if (!raw) return 0;
+  const n = Number(raw);
+  if (!/^[0-9]+$/.test(raw) || n % 2 !== 0 || n < 5554 || n + 2 * ANDROID_PORT_SLOTS > 65535) {
+    die(`VYSU_ANDROID_PORT is an even port from 5554 (got « ${raw} »)`);
+  }
+  return n;
+}
+export async function androidPort(base: number, listening = isListening): Promise<number> {
+  for (let i = 0; i < ANDROID_PORT_SLOTS; i++) {
+    const p = base + 2 * i;
+    if (!(await listening(p)) && !(await listening(p + 1))) return p;
+  }
+  die(`android: no free emulator port from ${base} to ${base + 2 * ANDROID_PORT_SLOTS - 1} (VYSU_ANDROID_PORT)`);
+}
+
 // A stopped AVD, started with those flags, and waited for until it has booted.
-export function startEmulator(avd: string): void {
+export async function startEmulator(avd: string): Promise<void> {
   mkdirSync(config().logs, { recursive: true });
   const quick = config().get('ANDROID_QUICKBOOT', '0');
   if (!['0', '1'].includes(quick)) die(`VYSU_ANDROID_QUICKBOOT is 0 or 1 (got « ${quick} »)`);
+  const base = androidPortBase(config().get('ANDROID_PORT'));
   const args = emulatorArgs(avd, {
     memory: positive('ANDROID_MEMORY', '3072'),
     cores: positive('ANDROID_CORES', '2'),
     headless: mobileHeadless(),
     quickboot: quick === '1',
+    port: base ? await androidPort(base) : undefined,
   });
   ceilingDoing(`starting the emulator « ${avd} »`);
   bootMark('android', avd);
@@ -474,7 +505,7 @@ export function startEmulator(avd: string): void {
 async function androidStart(): Promise<boolean> {
   await androidLock();
   await admit('android', devices.android);
-  startEmulator(devices.android);
+  await startEmulator(devices.android);
   let s = '';
   for (let i = 0; i < 60 && !s; i++) {
     s = await androidSerial();

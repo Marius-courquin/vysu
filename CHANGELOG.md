@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `VYSU_ANDROID_PORT`: a computer several accounts share gives each one its own range of emulator
+  ports, in its `~/.vysu/machine.env`, with `ANDROID_ADB_SERVER_PORT` and `ADB_EMU=0`. One adb server
+  served the whole machine and found every account's emulators on 5554-5585: on a shared Mac mini, an
+  agent account's vysu saw and aimed at a person's emulator, which its locks knew nothing about. The
+  emulator now starts on the first free console port of the range (`-port`); nothing changes without it.
+
 ## 0.16.0 — 2026-11-26
 
 - `VYSU_METRO_LOG`: the log of a shared Metro vysu did not start, for a workspace that runs its own and
