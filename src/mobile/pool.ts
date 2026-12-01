@@ -471,11 +471,6 @@ const positive = (key: string, fallback: string): string => {
 // pair (console, adb) nobody listens on. A connection, not lsof, which does not see another user's
 // sockets.
 export const ANDROID_PORT_SLOTS = 16;
-export function androidGpu(raw: string): string {
-  if (!raw) return 'host';
-  if (!/^[a-z_]+$/.test(raw)) die(`VYSU_ANDROID_GPU is an emulator -gpu mode such as host or swiftshader_indirect (got « ${raw} »)`);
-  return raw;
-}
 export function androidPortBase(raw: string): number {
   if (!raw) return 0;
   const n = Number(raw);
@@ -490,6 +485,13 @@ export async function androidPort(base: number, listening = isListening): Promis
     if (!(await listening(p)) && !(await listening(p + 1))) return p;
   }
   die(`android: no free emulator port from ${base} to ${base + 2 * ANDROID_PORT_SLOTS - 1} (VYSU_ANDROID_PORT)`);
+}
+
+// VYSU_ANDROID_GPU, checked: it becomes an argument of the emulator.
+export function androidGpu(raw: string): string {
+  if (!raw) return 'host';
+  if (!/^[a-z_]+$/.test(raw)) die(`VYSU_ANDROID_GPU is an emulator -gpu mode such as host or swiftshader_indirect (got « ${raw} »)`);
+  return raw;
 }
 
 // A stopped AVD, started with those flags, and waited for until it has booted.
