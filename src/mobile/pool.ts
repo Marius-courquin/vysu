@@ -431,17 +431,19 @@ async function iosBoot(): Promise<boolean> {
 // audio stack costs a thread per emulator. A cold boot by default (`-no-snapshot` loads none and saves
 // none, where `-no-snapshot-load` still wrote a 2-4 GB RAM image at every shutdown that nothing ever
 // read back); VYSU_ANDROID_QUICKBOOT=1 loads the AVD's quickboot snapshot and saves it again on exit.
-// `-port` only when VYSU_ANDROID_PORT gives this account its own range (androidPort below).
+// `-port` only when VYSU_ANDROID_PORT gives this account its own range (androidPort below). `-gpu`:
+// VYSU_ANDROID_GPU, `host` unless the account has no graphical session to reach the GPU from (an agent
+// account run by a LaunchDaemon), where the boot never completes and `swiftshader_indirect` boots in 25 s.
 export function emulatorArgs(
   avd: string,
-  o: { memory: string; cores: string; headless: boolean; quickboot: boolean; port?: number },
+  o: { memory: string; cores: string; headless: boolean; quickboot: boolean; port?: number; gpu?: string },
 ): string[] {
   return [
     '-avd',
     avd,
     ...(o.port ? ['-port', String(o.port)] : []),
     '-gpu',
-    'host',
+    o.gpu || 'host',
     '-memory',
     o.memory,
     '-cores',
@@ -469,6 +471,11 @@ const positive = (key: string, fallback: string): string => {
 // pair (console, adb) nobody listens on. A connection, not lsof, which does not see another user's
 // sockets.
 export const ANDROID_PORT_SLOTS = 16;
+export function androidGpu(raw: string): string {
+  if (!raw) return 'host';
+  if (!/^[a-z_]+$/.test(raw)) die(`VYSU_ANDROID_GPU is an emulator -gpu mode such as host or swiftshader_indirect (got « ${raw} »)`);
+  return raw;
+}
 export function androidPortBase(raw: string): number {
   if (!raw) return 0;
   const n = Number(raw);
@@ -497,6 +504,7 @@ export async function startEmulator(avd: string): Promise<void> {
     headless: mobileHeadless(),
     quickboot: quick === '1',
     port: base ? await androidPort(base) : undefined,
+    gpu: androidGpu(config().get('ANDROID_GPU')),
   });
   ceilingDoing(`starting the emulator « ${avd} »`);
   bootMark('android', avd);

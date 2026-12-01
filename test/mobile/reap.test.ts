@@ -18,7 +18,7 @@ import {
   type DeviceSeen,
 } from '../../src/mobile/reap.ts';
 import { metroRecordText, parseMetroRecord } from '../../src/mobile/metro.ts';
-import { androidPort, androidPortBase, emulatorArgs } from '../../src/mobile/pool.ts';
+import { androidGpu, androidPort, androidPortBase, emulatorArgs } from '../../src/mobile/pool.ts';
 import { fakeAndroid } from './fake-adb.ts';
 
 test('ps etime, as macOS and Linux print it', () => {
@@ -133,6 +133,11 @@ test('emulator port: none by default, the first free pair of the account range, 
   assert.ok(!emulatorArgs('pixel', { memory: '3072', cores: '2', headless: false, quickboot: false }).includes('-port'));
   const ported = emulatorArgs('pixel', { memory: '3072', cores: '2', headless: true, quickboot: false, port: 5602 });
   assert.deepEqual(ported.slice(0, 4), ['-avd', 'pixel', '-port', '5602']);
+  assert.equal(ported[ported.indexOf('-gpu') + 1], 'host');
+  const soft = emulatorArgs('pixel', { memory: '3072', cores: '2', headless: true, quickboot: false, gpu: 'swiftshader_indirect' });
+  assert.equal(soft[soft.indexOf('-gpu') + 1], 'swiftshader_indirect');
+  assert.equal(androidGpu(''), 'host');
+  assert.throws(() => androidGpu('host; rm'), /-gpu mode/);
   assert.equal(androidPortBase(''), 0);
   assert.equal(androidPortBase('5600'), 5600);
   assert.throws(() => androidPortBase('5601'), /even port/);
