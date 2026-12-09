@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- iOS: the on-screen keyboard is turned back on before each use of a simulator (boot, `up`, a mobile
+  login). A simulator that once had the Mac's keyboard attached (Simulator.app, a person typing through
+  screen sharing) minimizes it for good: a focused field showed no keyboard, and every `type` and
+  `mlogin` waited out agent-device's watchdog (iOS 26.2 and 27.2).
+
 ## 0.17.0 — 2026-12-01
 
 - `VYSU_ANDROID_PORT`: a computer several accounts share gives each one its own range of emulator

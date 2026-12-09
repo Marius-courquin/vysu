@@ -8,7 +8,7 @@ import { deviceOrigin, devices, iosLock, type Platform } from '../core/hold.ts';
 import { run, type RunResult } from '../core/proc.ts';
 import { tool } from '../img/tools.ts';
 import { ad, adCall, calls } from './agent.ts';
-import { adb, adbShell, androidAvdOf, androidSelect, androidSerial, captureOptions, emulatorSerials, mobileScale } from './device.ts';
+import { adb, adbShell, androidAvdOf, androidSelect, androidSerial, captureOptions, emulatorSerials, iosSoftKeyboard, mobileScale } from './device.ts';
 import * as launch from './launch.ts';
 import { why } from './io.ts';
 import { customTabPackages } from './snap.ts';
@@ -121,6 +121,7 @@ export function metroPort(): string {
 export async function mobilePrepare(platform: Platform): Promise<void> {
   if (platform === 'ios') {
     await iosLock();
+    await iosSoftKeyboard();
     return;
   }
   await androidSelect();

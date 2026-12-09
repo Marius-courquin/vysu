@@ -30,7 +30,7 @@ import { run, spawnDetached } from '../core/proc.ts';
 import { hhmm, slug, sleep } from '../core/text.ts';
 import { adbSerial, simctlRest } from './passargs.ts';
 import { interactive, sessionClose, sessionName, sessionNames } from './agent.ts';
-import { adb, adbShell, androidAvdOf, androidSelect, androidSerial, emulatorSerials, forgetSerial, iosFreezeStatusBar, iosUdid, serial } from './device.ts';
+import { adb, adbShell, androidAvdOf, androidSelect, androidSerial, emulatorSerials, forgetSerial, iosFreezeStatusBar, iosSoftKeyboard, iosUdid, serial } from './device.ts';
 import { say, tell } from './io.ts';
 import { mobileKind } from './launch.ts';
 import { metroPort } from './metro.ts';
@@ -420,6 +420,7 @@ async function iosBoot(): Promise<boolean> {
   const list = (await xcrun(['simctl', 'list', 'devices'])).stdout;
   if (!list.split('\n').some((l) => l.includes(udid) && l.includes('(Booted)'))) return false;
   await iosFreezeStatusBar();
+  await iosSoftKeyboard();
   return true;
 }
 

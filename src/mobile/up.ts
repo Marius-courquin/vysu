@@ -12,7 +12,7 @@ import { listening } from '../core/net.ts';
 import { spawnDetached } from '../core/proc.ts';
 import { sleep } from '../core/text.ts';
 import { applogStart, applogStop } from './applog.ts';
-import { adb, adbShell, androidSerial, forgetSerial, iosFreezeStatusBar, iosUdid, serial, waitAndroidBoot, waitAndroidSerial, waitAndroidShell } from './device.ts';
+import { adb, adbShell, androidSerial, forgetSerial, iosFreezeStatusBar, iosSoftKeyboard, iosUdid, serial, waitAndroidBoot, waitAndroidSerial, waitAndroidShell } from './device.ts';
 import { say } from './io.ts';
 import { appUp, mobileApp, mobileKind, mrelaunch, quietDevMenu, relaunch } from './launch.ts';
 import { metroDown, metroIsIsolated, metroIsolatedUp, metroNeed, metroPort, metroSharedUp, worktreeMobileDir } from './metro.ts';
@@ -226,6 +226,7 @@ export async function mobileUp(p: Platform, args: string[]): Promise<void> {
     await xcrun(['simctl', 'boot', udid]);
     await simulatorWindow();
     await iosFreezeStatusBar();
+    await iosSoftKeyboard();
     if (reinstall || !(await installed('ios', bundle))) {
       if (artifact && isDir(artifact) && (await xcrun(['simctl', 'install', udid, artifact])).code === 0) say(`ios: ${bundle} installed on ${dev} (from ${artifact})`);
       else if (kind === 'native') say(`ios: no ${bundle} on ${dev} — set VYSU_IOS_APP_PATH (a .app built for iphonesimulator), or vysu up ios --build`);

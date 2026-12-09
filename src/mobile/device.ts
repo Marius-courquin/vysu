@@ -78,6 +78,16 @@ export async function iosFreezeStatusBar(): Promise<void> {
   await sim('status_bar', ['override', '--time', '9:41', '--batteryState', 'discharging', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4']);
 }
 
+// A simulator that once had the Mac's keyboard attached (Simulator.app's « Connect Hardware Keyboard »,
+// a person typing through screen sharing) remembers it (`HardwareKeyboardLastSeen`) and from then on
+// minimizes the on-screen keyboard: a focused field shows none, and agent-device's `type`, which looks
+// for one, waits out its watchdog (iOS 26.2 and 27.2, 2026-12-09). The setting lives in the simulator's
+// own defaults and is read at each focus, so it is written there before every use; a running app needs
+// no relaunch.
+export async function iosSoftKeyboard(): Promise<void> {
+  await sim('spawn', ['defaults', 'write', 'com.apple.keyboard.preferences', 'AutomaticMinimizationEnabled', '-bool', 'NO']);
+}
+
 // --- Android -----------------------------------------------------------------------------------
 
 // `adb` picks « the » device and fails with « more than one device/emulator » as soon as a second
