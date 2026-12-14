@@ -4,8 +4,8 @@ Look at a real app the way a reviewer does, in tokens an agent can afford.
 
 vysu ("visu") drives a real browser, an iOS simulator and an Android emulator against the app you
 are building: one session per persona whose login survives across runs, screenshots and diffs kept
-outside every repo, a 25-line text report before any image, and a recorded flow that becomes a demo
-video. It works the same for Claude Code, Codex, or a human in a terminal.
+outside every repo, a 25-line text report before any image, and a recorded flow read back as text:
+what moved, and when. It works the same for Claude Code, Codex, or a human in a terminal.
 
 ## Install
 
@@ -124,11 +124,9 @@ vysu up ios && vysu mlogin ios alice               # Metro + simulator, one logi
 vysu mshot ios feed-ios                            # 1x capture, frozen status bar, diffable
 vysu textsize ios xl                               # the check nobody does by hand
 vysu rec alice feed-clip -- "go http://localhost:3000/feed" "sleep 1" "click \"Issues\""
-vysu cut feed-clip --draft                         # the montage script; you write the words
-vysu video feed-clip --check && vysu video feed-clip
 ```
 
-Nothing above was committed to your repo: captures, clips and renders live under
+Nothing above was committed to your repo: captures and clips live under
 `~/.vysu/<project>/shots/`.
 
 ## Concepts
@@ -141,7 +139,7 @@ Nothing above was committed to your repo: captures, clips and renders live under
   command locks what it drives, and `vysu claim` holds a device across a whole task.
 - **Shots folder** — `~/.vysu/<project>/shots/<name>/`: the captures, the diffs, `meta.json` (which
   branch, which API, which viewports), `check.txt`, the contact sheets, and for a recording the
-  clip, `events.json`, `motion.txt` and the render. `vysu prune` clears it out.
+  clip, `events.json`, `motion.txt` and `frames/`. `vysu prune` clears it out.
 - **Connector** — the file that knows how your app signs a persona in: a built-in named by
   `VYSU_AUTH`, or `.vysu/auth.mjs` (`.vysu/auth.sh` in bash). It is the only place that knows about
   your identity provider.
@@ -149,8 +147,6 @@ Nothing above was committed to your repo: captures, clips and renders live under
   `vysu up all`, `vysu down db` — the engine knows no stack.
 - **Project command** — an executable `.vysu/commands/<name>`, run by `vysu <name>` with every
   resolved `VYSU_*` exported: where seeding and other app-specific chores live.
-- **Theme** — the brand of the explainer video: `.vysu/themes/<name>/theme.json` in your project,
-  otherwise the engine's neutral `default`.
 
 ## Configuration
 
@@ -166,7 +162,6 @@ with defaults and examples is in [docs/config.md](docs/config.md).
 | the mobile app | `VYSU_MOBILE_KIND`, `VYSU_MOBILE_BUNDLE`, `VYSU_IOS_APP`, `VYSU_MOBILE_DIR`, `VYSU_MOBILE_ENV`, `VYSU_MOBILE_SCHEME`, `VYSU_MOBILE_READY_TEXT`, `VYSU_IOS_APP_PATH`/`VYSU_ANDROID_APK`, `VYSU_MOBILE_BUILD_IOS`/`_ANDROID`, `VYSU_IOS_DEVICE`/`VYSU_IOS_OLD_DEVICE`, `VYSU_ANDROID_AVD`/`VYSU_ANDROID_AVDS`, `VYSU_ANDROID_LOCALE` | which app on which devices, and how it is started |
 | services | `VYSU_SERVICES`, `VYSU_SERVICE_<name>_CMD/_DIR/_PORT/_HEALTH/_ENV/_TIMEOUT/_STOP` | what `vysu up` and `vysu down` know |
 | push | `VYSU_PUSH`, `VYSU_PUSH_WEBHOOK_URL`, `VYSU_FCM_SA` | which drivers, and what they need |
-| video | `VYSU_THEME` | the brand of the explainer video |
 
 An environment variable of the same name wins over the file, so `VYSU_ORIGIN=… vysu shots …`
 overrides a value for one command. `vysu doctor` prints what is in force and where each value came
@@ -272,7 +267,8 @@ that project's copies of the skills are older than the engine:
 
 `vysu init --refresh-skills` re-copies this engine's skills into `.claude/skills/` (or
 `--skills-dir <dir>`) and touches nothing else — not `.vysu/config`, not your personas. Each
-`SKILL.md` carries a `<!-- vysu-skill <version> -->` marker so `vysu doctor` can compare them.
+`SKILL.md` carries a `<!-- vysu-skill <version> -->` marker so `vysu doctor` can compare them, and
+name a copy of a skill this engine no longer ships, with the command that removes it.
 
 A project that needs a given engine sets `VYSU_MIN_VERSION` in its `.vysu/config`: every command
 then warns — and `vysu doctor` says so first — while the machine is below it. `vysu version` prints
@@ -280,24 +276,22 @@ the engine version, its sha, and the two tools' versions against their minimums.
 
 ## Agent skills
 
-`vysu init` installs two skills into `.claude/skills/` (or `--skills-dir <dir>`), and
-`vysu init --refresh-skills` re-copies them after an engine update:
+`vysu init` installs a skill into `.claude/skills/` (or `--skills-dir <dir>`), and
+`vysu init --refresh-skills` re-copies it after an engine update:
 
 - **`visual-check`**: the entry point of every look at the app, web or mobile. It starts with
   delegation: device work goes to a short-context checker sub-agent, with a brief and a report
   contract (`references/delegate.md`), because every device round trip re-reads the caller's whole
   context. Then the token-aware loop, `mdo` and the mobile verbs, reading a diff / report / sheet,
-  notifications, a local stack, troubleshooting.
-- **`demo-video`**: a recording turned into an explainer video: `rec`/`mrec` → `cut.json` →
-  `vysu video`, in 16:9 and 9:16.
+  notifications, a local stack, troubleshooting, recordings.
 
 It also installs a **`visual-checker`** agent definition for Claude Code (`.claude/agents/`, or
 `--agents-dir`). The model a checker runs on is a project setting per agent tool,
 `VYSU_CHECKER_MODELS='claude=sonnet,codex=…'`, and `vysu checker` names it for whichever agent asks:
 the skill itself names no model, so Claude Code, Codex and the next tool read the same text.
 
-They hold no project value: they point at `vysu doctor`, `.vysu/config` and `vysu persona list`. A
-project that has its own definition of done writes a thin overlay skill on top.
+The skill holds no project value: it points at `vysu doctor`, `.vysu/config` and
+`vysu persona list`. A project that has its own definition of done writes a thin overlay skill on top.
 
 ## Requirements
 
@@ -305,14 +299,13 @@ project that has its own definition of done writes a thin overlay skill on top.
   step), and `agent-browser` and `agent-device` run on it too. The engine's own dependencies
   (`npm ci --omit=dev` in its folder, which the installers and `vysu update` run) are sharp and
   nothing else. `VYSU_RUNTIME=bun` runs the engine on Bun instead (`bin/vysu` and `bin\vysu.cmd`
-  read it); the drivers and the video render still need Node.
+  read it); the drivers still need Node.
 - **macOS, Linux or Windows** for the web side and the engine. The iOS simulator needs a Mac
   (agent-device drives it through Xcode); the Android emulator runs wherever its SDK does.
-- **ffmpeg** for `rec`, `mrec` and `video`.
+- **ffmpeg** for `rec`, `mrec` and `frame` on a clip.
 - **Xcode** (iOS simulators, plus an older iOS runtime for the old phone) and the **Android SDK**
   with `cmdline-tools` — both optional, and only for the platform you actually check.
-- Remotion is installed on the first `vysu video`, not before. There is no npm package for vysu
-  itself: the install is `git clone`, `npm ci` and PATH.
+- There is no npm package for vysu itself: the install is `git clone`, `npm ci` and PATH.
 
 `vysu setup` checks all of it and installs what it can; `vysu doctor` says what is still missing.
 The versions of `agent-browser` and `agent-device` the engine is known to work with live in
@@ -330,7 +323,7 @@ folder and wait on each other's locks. `bin/vysu` (a POSIX `sh` launcher) and `b
 differs from one system to the next (the process table, which process listens on a port, how a
 command line from the config is run, how a file is opened for a human) is in `src/core/host.ts`.
 The map for a contributor is [docs/engine.md](docs/engine.md); the reasons are in the design note
-([docs/design.md](docs/design.md), § 14).
+([docs/design.md](docs/design.md), § 13).
 
 ## Status
 

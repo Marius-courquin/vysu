@@ -7,8 +7,7 @@ description: Entry point for ANY look at a running app, web or mobile, through `
 
 `vysu` drives agent-browser (web) and agent-device (mobile) against the real app: one session **per
 persona** whose state is restored (no re-login on every run). Captures live outside every repo,
-under the project's state folder (`vysu doctor` prints it). Turning a recording (`rec`, `mrec`)
-into a demo video: skill **demo-video**.
+under the project's state folder (`vysu doctor` prints it).
 
 Nothing here names a value. What this project decides - origin, personas, baseline, devices,
 services, push presets, deep-link prefix - comes from `vysu doctor` (resolved values and where each
@@ -156,7 +155,7 @@ lint results): that belongs in the merge request.
 - `mobile.md` - devices, pool and claims, `mdo`, sessions, deep links, offline, permissions,
   bursts, large text, isolated mode, logs.
 - `diff.md` - reading a diff, a report, a sheet, `meta.json`; `--full`, `--ignore`, `box` + `mark`.
-- `demo.md` - web flows, `rec`, `events.json`, `cut.json`, `frame`, `sheet --compare`.
+- `demo.md` - web flows, `rec`, `events.json`, `frame`, `sheet --compare`.
 - `notifications.md` - in-app, e-mail, push through `vysu push`.
 - `local-stack.md` - a local stack through `vysu up`, a known state, data the environment lacks.
 - `troubleshooting.md` - when `vysu` misbehaves.

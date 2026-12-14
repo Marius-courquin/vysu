@@ -3,10 +3,10 @@
 vysu (say "visu") looks at a real app the way a reviewer does, in tokens an agent can afford: one
 browser session per persona whose login survives across runs, a simulator and an emulator driven by
 label, screenshots and diffs written outside every repo, a 25-line text report before any image, and
-a recorded flow that becomes a demo video. It grew inside the Nidz monorepo as `tools/visual/nv`;
-this note was the contract for extracting it into a tool any project can adopt, with the Nidz apps as
-its first consumer and no behaviour change for them, and it stays the record of why vysu is shaped
-the way it is. How the engine's code is organised is [engine.md](engine.md).
+a recorded flow whose motion is read back as text. It grew inside the Nidz monorepo as
+`tools/visual/nv`; this note was the contract for extracting it into a tool any project can adopt,
+with the Nidz apps as its first consumer and no behaviour change for them, and it stays the record
+of why vysu is shaped the way it is. How the engine's code is organised is [engine.md](engine.md).
 
 Source of the extraction: `nidz-env/tools/visual/` (script `nv`, 2 400 lines of bash, seven Python
 helpers, a Remotion toolkit) and the two skills `nidz-visual-check` and `nidz-demo-video`. Read them
@@ -25,9 +25,8 @@ before touching anything: the comments carry the reasons, and the reasons stay t
 - **No behaviour change for Nidz.** Every `nv` command keeps its semantics under `vysu`. The
   non-regression is the two flows `web-tour` and `mobile-tour` plus a `walk` against prep.
 - **Small dependency surface.** Node ≥ 22.6, which runs the engine and `agent-browser` and
-  `agent-device`, and sharp (`npm ci --omit=dev` in the engine) for the images. Remotion is
-  installed on first `vysu video`. No npm package for vysu itself: install is `git clone`,
-  `npm ci` + PATH.
+  `agent-device`, and sharp (`npm ci --omit=dev` in the engine) for the images. No npm package
+  for vysu itself: install is `git clone`, `npm ci` + PATH.
 - **Secrets never enter a repo.** Personas and service accounts live under `~/.vysu/<project>/`
   with mode 600. Nothing prints a password.
 
@@ -42,10 +41,8 @@ vysu/
 ├── connectors/
 │   ├── auth/                 README.md (the contract), example.mjs, example.sh (the bash form)
 │   └── push/                 README.md (the contract), example.mjs
-├── remotion/                 the explainer toolkit; themes/default only (neutral, Inter)
 ├── skill/
-│   ├── visual-check/         SKILL.md + references/ (generic, English)
-│   └── demo-video/           SKILL.md
+│   └── visual-check/         SKILL.md + references/ (generic, English)
 ├── templates/                config.example, agents-snippet.md, agents/, hooks/stop-reminder.{sh,mjs}
 ├── docs/                     design.md (this note), engine.md, config.md
 ├── test/, scripts/, assets/
@@ -62,7 +59,7 @@ Per project, under `VYSU_STATE` (default `~/.vysu/<project>/`):
 
 ```
 personas.env      VYSU_PERSONA_<NAME>_EMAIL / _PASSWORD + free keys, mode 600
-shots/<name>/     captures, diffs, sheets, meta.json, takes (clip, events.json, cut.json, renders)
+shots/<name>/     captures, diffs, sheets, meta.json, takes (clip, events.json, motion.txt, frames/)
 logs/             web.log api.log metro.log <platform>-build.log emulator logs
 locks/ claims/    as today (mkdir locks, claims with owner and expiry)
 <device state>    ios-device, android-avd, udid caches, scale caches, state-<platform>-<device>.env
@@ -80,7 +77,6 @@ auth.mjs              optional custom auth connector, or .js / .ts / .sh (else a
 push/<preset>.json    push payload templates
 push-drivers/<n>.mjs  optional project push drivers, or .sh; a name shared with a built-in wins over it
 commands/<name>       executables: `vysu <name>` runs them when the engine has no such command
-themes/<name>/        theme.json + brand/ + fonts/ for the video toolkit
 flows/                scripted flows, any extension
 ```
 
@@ -126,7 +122,6 @@ are ignored. `vysu doctor` prints the resolved values and where each comes from.
 | `VYSU_SERVICE_<name>_CMD/_DIR/_PORT/_HEALTH/_ENV/_STOP` | one service, § 7 | |
 | `VYSU_PUSH` | push drivers enabled, comma-separated | `apns-sim,webhook` |
 | `VYSU_PUSH_WEBHOOK_URL` / `VYSU_FCM_SA` | driver options, § 6 | |
-| `VYSU_THEME` | video theme name | `nidz` |
 | `VYSU_MIN_VERSION` | the engine version this project needs; `doctor` and every command warn below it | `0.1.0` |
 
 Engine-wide defaults (the current `nv` values) apply when a key is missing: sizes, devices, AVD
@@ -329,8 +324,8 @@ is written to the global file `~/.vysu/devices.env`, below the project config in
 3. mobile: yes/no, then bundle id, app name, Expo folder;
 4. push: drivers, and the webhook url when chosen;
 5. writes `.vysu/config` from the template, `.vysu/push/example.json`, `.vysu/commands/README`;
-6. installs the skills where an agent will find them: `.claude/skills/visual-check` and
-   `demo-video` when `.claude/` exists (or `--skills-dir <dir>`), prints the `templates/agents-snippet.md`
+6. installs the skills where an agent will find them: `.claude/skills/visual-check` when
+   `.claude/` exists (or `--skills-dir <dir>`), prints the `templates/agents-snippet.md`
    paragraph to paste into `AGENTS.md` / `CLAUDE.md`, and the Stop hook line for those who want it;
 7. ends with the four things only the user can do: `vysu persona add <name>`, `vysu login <name>`,
    `vysu up ios --build` when mobile, the service account for `fcm`.
@@ -367,31 +362,21 @@ Staying up to date is three moving parts, all visible. `tools.env` in the engine
 install `@latest` when the machine is below one, `doctor` and `version` only say so. `init` stamps
 every skill it copies with `<!-- vysu-skill <version> -->` after the frontmatter, so `doctor` can
 print `skills: installed 0.3.0 · engine 0.4.0 → vysu init --refresh-skills`; `--refresh-skills`
-re-copies them and touches nothing else. `update` ends on that same line, and moves an engine
+re-copies them and touches nothing else. A stamped copy of a skill the engine no longer ships is
+named too, with the command that removes it. `update` ends on that same line, and moves an engine
 pinned at a tag onto the remote's default branch rather than failing on a detached HEAD.
 
-## 10. Video toolkit
-
-`remotion/` moves whole. `themes/default/theme.json` is neutral: Inter only, no logo (the header and
-the outro hide the logo block when `logo` is absent, `schema.ts` makes it optional), a grey-blue
-palette. A project theme lives in `themes/<name>/` beside the config the engine loaded and is
-resolved first by `render.ts` (`VYSU_DIR`, which is `$VYSU_PROJECT_DIR/.vysu` unless `VYSU_CONFIG`
-names a config elsewhere), then in the engine. `vysu cut --draft` writes `VYSU_THEME` into `cut.json`. The
-`theme.test.ts` that mirrors `@nidz/tokens` leaves the engine: it becomes
-`nidz-env/.vysu/themes/nidz/check.mjs`. `vysu video` runs `npm ci` in `remotion/` when
-`node_modules` is missing, once, and says so.
-
-## 11. Skills
+## 10. Skills
 
 `skill/visual-check/SKILL.md` is the generic version of `nidz-visual-check`, in English: the token
 loop, the commands, the don'ts, the references (`diff.md`, `demo.md`, `mobile.md`, `notifications.md`,
 `local-stack.md` generalised to "a local stack", `troubleshooting.md`). It holds no project value:
 where the Nidz skill names personas, origins or prep, the generic one says "run `vysu doctor`" and
-"the project's `.vysu/config`". `skill/demo-video/SKILL.md` likewise. A project that needs its own
+"the project's `.vysu/config`". A project that needs its own
 DoD writes a thin skill on top (Nidz keeps `nidz-visual-check` as that overlay, reduced to personas,
 prep, E2E residence and the MR rules).
 
-## 12. Install
+## 11. Install
 
 ```bash
 git clone https://github.com/Marius-courquin/vysu ~/vysu && (cd ~/vysu && npm ci --omit=dev)
@@ -411,15 +396,15 @@ is `vysu.cmd`) to the user PATH:
 irm https://raw.githubusercontent.com/Marius-courquin/vysu/main/install.ps1 | iex
 ```
 
-## 13. Out of scope for 0.1
+## 12. Out of scope for 0.1
 
 - Windows and Linux support beyond "should work for web" (agent-device needs macOS for iOS) — in
-  scope since the engine is TypeScript, § 14.
+  scope since the engine is TypeScript, § 13.
 - A Playwright or MSW harness of any kind: vysu looks at the real app only.
 - Publishing to npm or Homebrew. Clone and PATH is the install until someone asks.
 - Multi-project state sharing, cloud rendering, a web UI over the shots.
 
-## 14. The engine in TypeScript
+## 13. The engine in TypeScript
 
 The cost of a tool like this is in its plumbing — a fork per config value, a `ps` per level of the
 owner walk, an interpreter's start-up per image helper, an `lsof` per port question — and in the

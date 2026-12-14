@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { installStaged, versionBelow } from '../../src/setup/engine.ts';
-import { stampText } from '../../src/setup/skills.ts';
+import { skillsRetired, stampText } from '../../src/setup/skills.ts';
 import { checkerAgentText } from '../../src/setup/checker.ts';
 import { avdSpecs, ios18Runtime } from '../../src/setup/devices.ts';
 import { fillTemplate } from '../../src/cmd/init.ts';
@@ -26,6 +26,19 @@ test('a skill is stamped after its frontmatter, or on top without one', () => {
   assert.equal(stampText('---\nname: x\n---\nbody', '0.5.1'), '---\nname: x\n---\n\n<!-- vysu-skill 0.5.1 -->\nbody\n');
   assert.equal(stampText('# no frontmatter\n', '1.0.0'), '<!-- vysu-skill 1.0.0 -->\n\n# no frontmatter\n');
   assert.equal(stampText('---\nunclosed\n', '1.0.0'), '<!-- vysu-skill 1.0.0 -->\n\n---\nunclosed\n');
+});
+
+test('a stamped skill the engine no longer ships is retired; a project\'s own skill is not', () => {
+  const target = mkdtempSync(join(tmpdir(), 'vysu-skills-'));
+  const skill = (name: string, text: string): void => {
+    mkdirSync(join(target, name));
+    writeFileSync(join(target, name, 'SKILL.md'), text);
+  };
+  skill('visual-check', stampText('---\nname: visual-check\n---\nbody\n', '0.17.0'));
+  skill('old-engine-skill', stampText('---\nname: old-engine-skill\n---\nbody\n', '0.17.0'));
+  skill('project-overlay', '---\nname: project-overlay\n---\nbody\n');
+  assert.deepEqual(skillsRetired(target), ['old-engine-skill']);
+  assert.deepEqual(skillsRetired(join(target, 'none')), []);
 });
 
 test('the checker definition takes the model, or loses the line', () => {

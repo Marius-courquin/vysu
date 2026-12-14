@@ -10,6 +10,4 @@ test('doctor --brief keeps the lines that say something is missing or broken', (
   assert.equal(isProblem('personas: MISSING (/x/personas.env)'), true);
   assert.equal(isProblem('devices: (unavailable — boom)'), true);
   assert.equal(isProblem('! config: none found — anonymous web captures only → vysu init'), true);
-  // Missing until the first video, by design.
-  assert.equal(isProblem('remotion: node_modules MISSING (installed on the first vysu video)'), false);
 });

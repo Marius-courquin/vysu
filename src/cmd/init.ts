@@ -123,7 +123,7 @@ export async function run(args: string[]): Promise<void> {
   const webhook = drivers.includes(',webhook,') ? await question('webhook url', '') : '';
 
   const vysu = join(root, '.vysu');
-  for (const d of ['push', 'commands', 'themes']) mkdirSync(join(vysu, d), { recursive: true });
+  for (const d of ['push', 'commands']) mkdirSync(join(vysu, d), { recursive: true });
   const text = fillTemplate(readFileSync(template, 'utf8'), {
     VYSU_PROJECT: project,
     VYSU_ORIGIN: origin,

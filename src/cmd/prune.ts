@@ -148,11 +148,6 @@ export async function run(args: string[]): Promise<void> {
     console.log(`would prune: ${dirs.length} folder(s)${what}, ${Math.floor(kb / 1024)} MB freed (${shots})${kept ? `, ${kept} kept` : ''}`);
     return;
   }
-  for (const d of dirs) {
-    // `vysu video` copies the take's clip under the toolkit's public/ so staticFile() can serve it.
-    // Nothing else ever reclaims that copy, and it is the take's whole clip: it goes with the take.
-    rmSync(d, { recursive: true, force: true });
-    rmSync(join(config().remotion, 'public', 'takes', basename(d)), { recursive: true, force: true });
-  }
+  for (const d of dirs) rmSync(d, { recursive: true, force: true });
   console.log(`pruned: ${dirs.length} folder(s)${what}, ${Math.floor(kb / 1024)} MB freed (${shots})${kept ? `, ${kept} kept` : ''}`);
 }

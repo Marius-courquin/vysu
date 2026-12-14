@@ -221,12 +221,6 @@ the shared one. `vysu doctor` lists the isolated copies and their owners.
 Presets are files `.vysu/push/<preset>.json`, with `{{field}}` placeholders filled by
 `--field k=v` and then by the persona's own variables.
 
-## Video
-
-| Key | Meaning | Default | Example |
-|---|---|---|---|
-| `VYSU_THEME` | the theme `vysu cut --draft` writes into the new `cut.json`: `themes/<name>/theme.json` beside the config first, then the engine's own. A render reads the theme from `cut.json`, never from this key | `default` | `my-brand` |
-
 ## Keys that live in the environment only
 
 These are not written to `.vysu/config`; they are exported for one command or one shell.
@@ -235,7 +229,7 @@ These are not written to `.vysu/config`; they are exported for one command or on
 |---|---|---|
 | `VYSU_CONFIG` | a config file to use, so one can be tried from outside its project | discovered by walking up from `$PWD` |
 | `VYSU_PROJECT_DIR` | the project root, instead of discovering it | discovered |
-| `VYSU_DIR` | read-only, exported by the engine: the folder the loaded config sits in, where its themes, connectors, push presets and commands are looked up. `$VYSU_PROJECT_DIR/.vysu` unless `VYSU_CONFIG` names a config elsewhere | resolved from the config |
+| `VYSU_DIR` | read-only, exported by the engine: the folder the loaded config sits in, where its connectors, push presets and commands are looked up. `$VYSU_PROJECT_DIR/.vysu` unless `VYSU_CONFIG` names a config elsewhere | resolved from the config |
 | `VYSU_PERSONAS` | the personas file, so one can be tried without moving the state folder | `$VYSU_STATE/personas.env` |
 | `VYSU_SHOTS` | the shots folder | `$VYSU_STATE/shots` |
 | `VYSU_LOCK_WAIT` | seconds a command waits for a busy device or session before giving up, and `claim --any` for a free device | `90` |

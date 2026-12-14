@@ -91,6 +91,13 @@ export function skillsInstalledVersion(target: string): string {
   return found.sort()[0] ?? '';
 }
 
+// The copies this engine stamped and no longer ships: an agent still follows what they say.
+export function skillsRetired(target: string): string[] {
+  const shipped = engineSkills();
+  const stamped = (f: string): boolean => existsSync(f) && /^<!-- vysu-skill /m.test(readFileSync(f, 'utf8'));
+  return isDir(target) ? readdirSync(target).filter((n) => !shipped.includes(n) && stamped(join(target, n, 'SKILL.md'))).sort() : [];
+}
+
 // The doctor / update line about this project's installed skills.
 export function skillsLine(engine: string): void {
   const target = skillsTarget();
@@ -103,4 +110,5 @@ export function skillsLine(engine: string): void {
   } else {
     ok(`skills: ${have} (${target})`);
   }
+  for (const n of skillsRetired(target)) warn(`skills: ${n} is no longer shipped by this engine`, `rm -r "${join(target, n)}"`);
 }

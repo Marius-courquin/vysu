@@ -1,6 +1,6 @@
-// Python's way of writing numbers, strings and JSON, reproduced so a report line, an events.json or a
-// cut.json reads byte for byte as every earlier version wrote it. Agents and the Remotion
-// toolkit read these outputs: « 12.2 % » turning into « 12.3 % » on a tie is a changed word.
+// Python's way of writing numbers, strings and JSON, reproduced so a report line or an events.json
+// reads byte for byte as every earlier version wrote it. Agents read these outputs: « 12.2 % »
+// turning into « 12.3 % » on a tie is a changed word.
 
 // f"{x:.{d}f}": the exact value rounded, half to even on a true tie (0.25 → « 0.2 »). JS toFixed rounds
 // the exact value too, but sends a tie up; a tie is a dyadic number with d + 1 decimals at most, so a
@@ -286,9 +286,6 @@ export function pyJsonParse(text: string): unknown {
   if (i < text.length) throw new SyntaxError(`Extra data: char ${i}`);
   return v;
 }
-
-// A float read by pyJsonParse, as a number.
-export const num = (v: unknown): number | null => (typeof v === 'number' ? v : isFloat(v) ? v[FLOAT] : null);
 
 // shlex.split(s): POSIX words, quotes joined to what touches them, a backslash escaping outside single
 // quotes (inside double ones only before « " » or « \ »). Throws on an open quote or a final backslash,

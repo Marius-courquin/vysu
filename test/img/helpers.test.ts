@@ -39,7 +39,7 @@ test('the screen line: reading order, icons and initials out, keyboard, focus', 
   assert.equal(screenSig(s, true), 'Deuxième@10,300\x1fE-mail@10,400\x1fFermer@360,20\x1fPremier@10,100\x1fSH@10,20');
 });
 
-test('take reads a flow line the way the toolkit names it', () => {
+test('take reads a flow line as its normalized verb and label', () => {
   assert.deepEqual(parseStep('press 173 822', 'mobile', 'ios', ''), { verb: 'tap', label: '', extra: {} });
   assert.deepEqual(parseStep('press Enter', 'web', 'web', ''), { verb: 'key', label: 'Enter', extra: {} });
   assert.deepEqual(parseStep('shot home', 'mobile', 'android', ''), { verb: 'shot', label: 'home', extra: { file: 'android-home.png' } });

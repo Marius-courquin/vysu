@@ -29,7 +29,7 @@ const KEYS = (
   'MOBILE_ENV MOBILE_SCHEME MOBILE_READY_TEXT IOS_APP_PATH ANDROID_APK MOBILE_BUILD_IOS ' +
   'MOBILE_BUILD_ANDROID MOBILE_DEEPLINK MOBILE_DISMISS_LABELS METRO_PORT METRO_LOG MLOG_IGNORE IOS_DEVICES ' +
   'ANDROID_LOCALE ANDROID_MAX_RUNNING ANDROID_MEMORY ANDROID_CORES ANDROID_QUICKBOOT ANDROID_PORT ANDROID_GPU IOS_MAX_BOOTED IOS_MAX_CLONES IOS_SLIM ' +
-  'MEMORY_MIN_FREE IDLE_MINUTES MOBILE_TIMEOUT SERVICES PUSH THEME MIN_VERSION'
+  'MEMORY_MIN_FREE IDLE_MINUTES MOBILE_TIMEOUT SERVICES PUSH MIN_VERSION'
 ).split(' ');
 
 type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
@@ -110,10 +110,8 @@ export function humanSize(bytes: number): string {
 // What `doctor --brief` keeps: a line that says something is missing or broken. doctor was called 323
 // times in the audit (25/09 → 12/10), 3.5 KB each, mostly to learn that nothing was wrong. The marks
 // of ui.ts (! and ✗, colours dropped), MISSING, a section that could not answer, a config not found.
-// The Remotion toolkit is MISSING until the first video by design: not a problem.
 export function isProblem(line: string): boolean {
   const l = line.replace(/\x1b\[[0-9;]*m/g, '');
-  if (/^remotion: node_modules MISSING \(installed on the first/.test(l)) return false;
   return /^[!✗] /.test(l) || /\bMISSING\b|\(unavailable — |^config: none found/.test(l);
 }
 
@@ -205,7 +203,6 @@ async function report(): Promise<void> {
   const locales = c.locales;
   if (locales) out(`locales: ${existsSync(locales) && statSync(locales).isDirectory() ? 'ok' : `MISSING (${locales})`}`);
   const rec = (await record).code === 0 ? `ok${which('ffmpeg') ? '' : ' (ffmpeg MISSING)'}` : 'MISSING (agent-browser >= 0.38)';
-  out(`remotion: node_modules ${existsSync(join(c.remotion, 'node_modules')) ? 'ok' : 'MISSING (installed on the first vysu video)'}`);
   out(`demo: agent-browser record ${rec}`);
   // An empty cache is an answer, not a failure.
   const cached = listNames(c.state).filter((n) => /^(ios-udid-|android-serial-|scale-|state-)/.test(n));

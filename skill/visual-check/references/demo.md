@@ -70,15 +70,11 @@ that wants a fresh page opens it itself, as its first step. Outputs, in the shot
 **Read the text first**: `motion.txt` says where to look, `frames/f000NN.png` shows it. The clip
 itself is not read, it is shown to a human (or handed to `vysu frame`).
 
-## From the take to the video
-
-`vysu rec` and `vysu mrec` do not only leave a clip: they also write **what happened, when**. From
-there, two commands lead to an explainer video without ever typing a second or a coordinate.
-
 ### `events.json` - the take, machine-readable
 
-Written in the take's folder, beside the clip, `meta.json` and `motion.txt`. A `vysu flow` or
-`vysu mflow`, which film nothing, write none. Contract **version 1**:
+`vysu rec` and `vysu mrec` do not only leave a clip: they also write **what happened, when**, in the
+take's folder, beside the clip, `meta.json` and `motion.txt`; `vysu report` reads it back. A
+`vysu flow` or `vysu mflow`, which film nothing, write none. Contract **version 1**:
 
 | Field | What it is |
 |---|---|
@@ -94,49 +90,11 @@ web `press <key>`), `go` (`label` is the url), `sleep`, `shot`, `check`, `viewpo
 
 `target` is **where the gesture landed**, in the units of `size`: `{x, y}` on mobile (the point
 agent-device returned), `{x, y, w, h}` on the web (the element's box, measured just before the
-click). Absent when the measurement found nothing: that costs a ripple in the montage, never a step.
+click). Absent when the measurement found nothing.
 
 `t0` is **anchored on the end**: a recorder starts asynchronously, only the moment its last frame
 is asked for is known, so `t0 = t_stop - clip duration`. A step played before the first frame keeps
 a negative `start`, which says so.
-
-### `cut.json` - the montage, written in words
-
-```bash
-vysu cut feed-clip --draft [--force]   # a proposal, printed and written to <take>/cut.json
-```
-
-A **reference** is a number (clip seconds), `"step:N"` (the start of step N), `"step:N.end"`, or
-`"shot:<label>"` (the anchor a `shot` step dropped).
-
-- `keep[]` - what stays, in order: `{from, to}` for a segment, `{hold, seconds}` for a freeze at a
-  reference (a screen that goes by too fast);
-- `chapters[]` - `{at, kicker, title, body}`: the on-screen text, anchored to a reference;
-- `intro` (the opening, where the logo is drawn) and `outro` (`{title, subtitle?, cta?, caption?}`,
-  the end card), `music` (a file under `public/music/` of the toolkit - none ships with the
-  engine), `formats` (`landscape` 1920x1080 with the text on the left, `portrait` 1080x1920 with
-  the text on top), `theme`, `lang`. `taps[]` is only for takes **without** an `events.json`;
-  otherwise the ripples come from the steps. A title may carry one `*emphasised*` phrase. The
-  schema is strict: an unknown key fails the render.
-
-The film runs three scenes: **opening** -> wipe -> **demo** (the montage: a header with the lockup,
-a progress line over the montage alone, one chapter at a time, the device) -> wipe -> **end card**.
-The wipes cover the boundaries, so the duration stays `opening + montage + end`.
-
-The draft proposes one segment per run of action steps with the dead time cut (over 1.2 s without a
-moving frame, according to `motion.txt`), a 2 s hold on every `shot`, and an empty chapter per
-anchor. **The agent's work starts there**: filling in the text, nothing else.
-
-### `vysu video` - the render
-
-```bash
-vysu video feed-clip --check                      # the stills contact sheet, read it before rendering
-vysu video feed-clip --format all [--draft] [--out <dir>]
-```
-
-A pass-through to the Remotion toolkit, which installs itself on the first render that needs it
-(`vysu doctor` prints `remotion: node_modules ok`). Outputs go into `<take>/video/`, one path per
-line on stdout. Details and the writing rules: skill **demo-video**.
 
 ## `vysu frame` - the showable export
 

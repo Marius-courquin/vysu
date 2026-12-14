@@ -297,5 +297,5 @@ export async function ffmpegVersion(): Promise<string> {
 
 export function ffmpegReport(version: string): void {
   if (which('ffmpeg')) ok(`ffmpeg: ${version}`);
-  else warn('ffmpeg: missing — optional, unlocks rec / mrec / video', installHint('ffmpeg'));
+  else warn('ffmpeg: missing — optional, unlocks rec / mrec / frame on a clip', installHint('ffmpeg'));
 }

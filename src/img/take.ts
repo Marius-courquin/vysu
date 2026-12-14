@@ -1,27 +1,17 @@
 // take — a vysu recording read back as data.
 //
-// `events` turns the raw step rows vysu appends while it records into the take's `events.json`: the
-// contract the Remotion toolkit consumes (version 1, documented in the visual-check skill). `draft`
-// proposes a starting `cut.json` from that file and `motion.txt`, so an agent writes the montage in
-// words — chapters, holds, what to keep — and never in frames or coordinates.
+// `events` turns the raw step rows vysu appends while it records into the take's `events.json`: each
+// step in clip seconds, with where it landed (version 1, documented in the visual-check skill).
 //
 //   take events --dir <take> --rows <rows.tsv> --clip ios.mp4 --kind mobile --platform ios \
 //               --t-stop 1758480131.412 [--scale 3] [--viewport 1440x900]
-//   take draft  --dir <take> --take <name>
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { config } from '../core/ctx.ts';
 import { run } from '../core/proc.ts';
 import { pyRound } from '../core/py.ts';
 import { parseArgs, type ParserSpec } from './args.ts';
-import { float, num, pyFixed, pyFloat, pyG, pyJson, pyJsonParse, pyRoundTo, pySigned, pySplit, pySplitlines, pyStrip, pyStrRepr, shlexSplit, type PyFloat } from './fmt.ts';
+import { float, pyFixed, pyFloat, pyG, pyJson, pyRoundTo, pySigned, pySplit, pySplitlines, pyStrip, pyStrRepr, shlexSplit } from './fmt.ts';
 import type { Io } from './tools.ts';
-
-const ACTIONS = ['tap', 'fill', 'key', 'go', 'relaunch'];
-const DEAD_GAP = 1.2; // no moving frame for longer than this and the clip is cut there
-const LEAD_IN = 0.3; // a segment opens just before the gesture that starts it
-const SETTLE = 0.4; // and closes just after the screen stops moving
-const HOLD = 2; // a `shot` is an anchor: the draft freezes on it that long
 
 export class TakeError extends Error {}
 
@@ -55,7 +45,7 @@ interface Step {
   extra: Record<string, unknown>;
 }
 
-// One flow line → the verb the toolkit knows, and the label a chapter can be hung on.
+// One flow line → its normalized verb, and the label it acted on.
 export function parseStep(line: string, kind: string, platform: string, override: string): Step {
   let words: string[];
   try {
@@ -280,116 +270,6 @@ export async function takeEvents(a: EventsArgs): Promise<string> {
   return `${said}events.json: ${steps.length} step(s) · clip ${a.clip} · ${pyFixed(duration, 1)} s @ ${pyG(fps)} fps · ${w}×${h} ${unit}`;
 }
 
-// A number as Python held it: an int stays an int through min() and round(), a float prints « .0 ».
-interface Num {
-  v: number;
-  int: boolean;
-}
-const n = (x: unknown): Num => ({ v: num(x) ?? 0, int: typeof x === 'number' && Number.isInteger(x) });
-const flt = (v: number): Num => ({ v, int: false });
-const pyMax = (a: Num, b: Num): Num => (b.v > a.v ? b : a);
-const pyMin = (a: Num, b: Num): Num => (b.v < a.v ? b : a);
-const round2 = (x: Num): number | PyFloat => (x.int ? x.v : float(Number(pyFixed(x.v, 2))));
-
-// motion.txt's timeline, in clip seconds: when the picture moved, and for how long.
-function movements(path: string): Array<[number, number]> {
-  if (!existsSync(path)) return [];
-  const text = pySplitlines(readFileSync(path, 'utf8'));
-  const head = /@\s*([\p{Nd}.]+)\s*fps/u.exec(text[0] ?? '');
-  const fps = head ? pyFloat(head[1]!)! : 30;
-  const spans: Array<[number, number]> = [];
-  for (const raw of text) {
-    const m = /^f(\p{Nd}+)[–-]f(\p{Nd}+):/u.exec(raw);
-    if (m) spans.push([Number(m[1]) / fps, (Number(m[2]) + 1) / fps]);
-  }
-  return spans.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-}
-
-// The movement inside [lo, hi], dead time longer than DEAD_GAP dropped.
-function clusters(spans: Array<[number, number]>, lo: number, hi: number): Array<[number, number]> {
-  const out: Array<[number, number]> = [];
-  for (const [a0, b0] of spans) {
-    if (!(b0 > lo && a0 < hi)) continue;
-    const a = Math.max(a0, lo);
-    const b = Math.min(b0, hi);
-    const last = out.at(-1);
-    if (last && a - last[1] <= DEAD_GAP) last[1] = Math.max(last[1], b);
-    else out.push([a, b]);
-  }
-  return out;
-}
-
-// The starting cut.json, as the text draft printed.
-export function takeDraft(dir: string, take: string): string {
-  const events = pyJsonParse(readFileSync(join(dir, 'events.json'), 'utf8')) as Record<string, unknown>;
-  const duration = n(events.duration || 0);
-  const spans = movements(join(dir, 'motion.txt'));
-  let meta: Record<string, unknown> = {};
-  try {
-    meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as Record<string, unknown>;
-  } catch {
-    meta = {};
-  }
-
-  const segments = (lo0: Num, hi0: Num): Array<Record<string, unknown>> => {
-    const lo = pyMax(flt(0), flt(lo0.v - LEAD_IN));
-    const hi = pyMin(duration, hi0);
-    const found = clusters(spans, lo.v, hi.v + DEAD_GAP);
-    if (!found.length) return hi.v - lo.v >= 0.2 ? [{ from: round2(lo), to: round2(hi) }] : [];
-    const out: Array<Record<string, unknown>> = [];
-    for (const [a0, b0] of found) {
-      const a = pyMax(lo, flt(a0 - LEAD_IN));
-      const b = pyMin(duration, flt(b0 + SETTLE));
-      if (b.v - a.v >= 0.2) out.push({ from: round2(a), to: round2(b) });
-    }
-    return out;
-  };
-
-  const steps = (Array.isArray(events.steps) ? events.steps : []) as Array<Record<string, unknown>>;
-  const keep: Array<Record<string, unknown>> = [];
-  let chapters: Array<Record<string, unknown>> = [];
-  let pending: Array<Record<string, unknown>> = [];
-  const flush = (): void => {
-    if (pending.length) keep.push(...segments(n(pending[0]!.start), n(pending.at(-1)!.end)));
-    pending = [];
-  };
-  for (const step of steps) {
-    if (ACTIONS.includes(step.verb as string)) pending.push(step);
-    else if (step.verb === 'sleep' && pending.length) pending.push(step);
-    else if (step.verb === 'shot') {
-      flush();
-      const at = `shot:${String(step.label ?? '')}`;
-      keep.push({ hold: at, seconds: HOLD });
-      chapters.push({ at, kicker: '', title: '', body: '' });
-    } else flush();
-  }
-  flush();
-  if (!chapters.length) {
-    chapters = steps.filter((s) => ACTIONS.includes(s.verb as string)).map((s) => ({ at: `step:${Math.trunc(num(s.i) ?? 0)}`, kicker: '', title: '', body: '' }));
-  }
-
-  const words = pyStrip(take.replace(/[-_]+/g, ' '));
-  const title = words ? words[0]!.toUpperCase() + words.slice(1).toLowerCase() : '';
-  const cfg = config();
-  const cut = {
-    version: 1,
-    take,
-    formats: ['landscape', 'portrait'],
-    // The project's video theme, resolved by the engine: `.vysu/themes/<name>` first, then the
-    // toolkit's own. Absent from the config, the neutral `default` theme is what renders.
-    theme: cfg.get('THEME') || 'default',
-    // The take's own language, then the project's, then English: the engine is neutral and a film
-    // that says nothing about its language is not a French one.
-    lang: (meta.lang as string) || cfg.get('LANG') || 'en',
-    intro: { title, subtitle: '' },
-    outro: { title: '', caption: '' },
-    keep,
-    chapters,
-    taps: [],
-  };
-  return pyJson(cut, { indent: 1, ascii: false });
-}
-
 const EVENTS: ParserSpec = {
   prog: 'take events',
   usage: `usage: take events [-h] --dir DIR --rows ROWS --clip CLIP --kind
@@ -408,17 +288,10 @@ const EVENTS: ParserSpec = {
   },
 };
 
-const DRAFT: ParserSpec = {
-  prog: 'take draft',
-  usage: 'usage: take draft [-h] --dir DIR --take TAKE',
-  pos: [],
-  opts: { '--dir': { kind: 'str', required: true }, '--take': { kind: 'str', required: true } },
-};
-
 export async function main(argv: string[], io: Io): Promise<number> {
   const [command, ...rest] = argv;
-  if (command !== 'events' && command !== 'draft') {
-    const usage = 'usage: take [-h] {events,draft} ...';
+  if (command !== 'events') {
+    const usage = 'usage: take [-h] {events} ...';
     if (command === '-h' || command === '--help') {
       io.out(`${usage}\n`);
       return 0;
@@ -426,15 +299,9 @@ export async function main(argv: string[], io: Io): Promise<number> {
     io.err(
       command === undefined
         ? `${usage}\ntake: error: the following arguments are required: command\n`
-        : `${usage}\ntake: error: argument command: invalid choice: ${pyStrRepr(command)} (choose from 'events', 'draft')\n`,
+        : `${usage}\ntake: error: argument command: invalid choice: ${pyStrRepr(command)} (choose from 'events')\n`,
     );
     return 2;
-  }
-  if (command === 'draft') {
-    const a = parseArgs(DRAFT, rest, io);
-    if (typeof a === 'number') return a;
-    io.out(`${takeDraft(a.dir as string, a.take as string)}\n`);
-    return 0;
   }
   const a = parseArgs(EVENTS, rest, io);
   if (typeof a === 'number') return a;

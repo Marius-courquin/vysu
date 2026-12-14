@@ -185,7 +185,7 @@ function webReport(dir: string, meta: Meta): string[] {
   if (truthy(meta.date)) head.push(cut(String(meta.date), 16).replace('T', ' '));
   lines.push(head.filter(truthy).map(py).join(' · '));
 
-  // A recording: the one line saying the clip is machine-readable, so `vysu cut` is the next command.
+  // A recording: the one line saying its steps are machine-readable, in clip seconds.
   if (truthy(meta.events)) {
     try {
       const ev = JSON.parse(readFileSync(join(dir, 'events.json'), 'utf8'));
