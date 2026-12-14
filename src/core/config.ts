@@ -20,8 +20,7 @@ export const ANDROID_DEFAULT_AVD = 'vysu_pixel8_api36';
 // tokens; OpenAI: 512 px tiles, the cost following the pixels too). Past that edge a contact sheet
 // loses its thumbnails and costs the same: every sheet is rendered to fit inside that square.
 export const SHEET_EDGE = 1568;
-// The cadence every take is normalized to, and the one the montage renders at: a mobile recorder has
-// none of its own, and 30 fps is what the video output asks for.
+// The cadence every take is normalized to: a mobile recorder has none of its own.
 export const CLIP_FPS = 30;
 
 type Origin = 'env' | '.vysu.env' | 'config' | 'machine.env' | 'devices.env' | 'default';
@@ -57,7 +56,6 @@ function defaults(v: Map<string, string>, projectDir: string): Array<[string, st
     // A clone is a whole simulator: 1-2 GB of RAM once booted, hence one by default.
     ['IOS_MAX_CLONES', '1'],
     ['ANDROID_MAX_RUNNING', '2'],
-    ['THEME', 'default'],
     ['LOCK_WAIT', '90'],
     // 1: the devices vysu starts show no window (no Simulator.app, an emulator with -no-window).
     ['MOBILE_HEADLESS', '0'],
@@ -98,7 +96,7 @@ export function subtreeFiles(cwd: string, projectDir: string): string[] {
 export class Config {
   projectDir = '';
   configFile = '';
-  // The folder the loaded config sits in — themes, connectors, push presets and project commands are
+  // The folder the loaded config sits in — connectors, push presets and project commands are
   // beside it. It is <project>/.vysu in the ordinary case, and not in the one that matters: a config
   // kept in a worktree while VYSU_PROJECT_DIR stays the checkout its relative paths point into.
   vysuDir = '';
@@ -219,9 +217,6 @@ export class Config {
     const n = Number(v);
     return v.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : 60;
   }
-  get remotion(): string {
-    return join(ENGINE, 'remotion');
-  }
   get locales(): string {
     return this.projectPath(this.get('LOCALES'));
   }
@@ -287,7 +282,6 @@ export class Config {
     env.VYSU_PROJECT_DIR = this.projectDir;
     env.VYSU_PROJECT = this.get('PROJECT');
     env.VYSU_STATE = this.state;
-    env.VYSU_THEME = this.get('THEME');
     env.VYSU_DIR = this.vysuDir;
     for (const [k, v] of Object.entries(extra)) {
       if (v === undefined) delete env[k];

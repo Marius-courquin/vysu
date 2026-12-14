@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The montage is gone: `vysu cut`, `vysu video`, the Remotion toolkit (`remotion/`) and the
+  `demo-video` skill, unused since September. `rec` and `mrec` record as before: the clip,
+  `motion.txt`, `frames/`, the contact sheet and `events.json`, which `vysu report` still reads.
+  `VYSU_THEME` means nothing any more and `vysu init` no longer creates `.vysu/themes/`; a config that
+  still sets it works as before. `vysu doctor` and `vysu update` name a skill copy the engine stamped
+  and no longer ships (a project's `demo-video`), with the command that removes it.
+
 ## 0.17.0 — 2026-12-01
 
 - `VYSU_ANDROID_PORT`: a computer several accounts share gives each one its own range of emulator

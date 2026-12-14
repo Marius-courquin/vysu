@@ -173,11 +173,6 @@
 #   vysu frame <name|file> [frame options…]   demo-ready export of a capture, a clip or a whole shots folder
 #                                           (--preset pitch --title … --caption … for a 16:9 slide, --preset framed for
 #                                            a device frame; a mobile clip from `mrec` and a web clip from `rec` both work)
-#   vysu cut <take> --draft [--force]       a starting cut.json (montage script) from events.json + motion.txt:
-#                                           what to keep, where to freeze, one empty chapter per shot — the agent
-#                                           writes the text
-#   vysu video <take> [--format landscape|portrait|all] [--check] [--draft] [--out <dir>]
-#                                           renders cut.json with the Remotion toolkit into <take>/video/
 #   vysu box <persona> <selector|@ref> [--page]   x,y,w,h of an element (1x px; --page: document coords for a --full
 #                                           capture)
 #   vysu mark <in.png> --out <out.png> [--box x,y,w,h[:label]]… [--grow 10] [--crop auto|x,y,w,h] [--pad N] [--dim]

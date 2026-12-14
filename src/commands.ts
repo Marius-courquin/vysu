@@ -44,8 +44,6 @@ export const commands: Record<string, () => Promise<CommandModule>> = {
   init: () => import('./cmd/init.ts'),
   up: () => import('./cmd/up.ts'),
   down: () => import('./cmd/down.ts'),
-  cut: () => import('./cmd/cut.ts'),
-  video: () => import('./cmd/video.ts'),
   update: () => import('./cmd/update.ts'),
   doctor: () => import('./cmd/doctor.ts'),
   shots: () => import('./cmd/shots.ts'),

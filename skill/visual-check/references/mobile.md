@@ -291,12 +291,11 @@ and come back, their neighbours still - a hairline at a seam, a control that app
 of frames. Read the incriminated frames (`frames/fNNNNN.png`) only afterwards. The steps are those
 of `mflow`; `--crop x,y,w,h` in **points** narrows the area.
 
-`mrec` also leaves enough to **edit a video**: the clip is normalised once (H.264 `yuv420p`, a
-constant 30 frames/s - simctl and screenrecord only emit a frame when the screen changes, so a raw
-clip has no frame rate -, one keyframe per second, `+faststart`), and `events.json` says which step
-ran between which clip seconds, with the **point it touched** in points. From there:
-`vysu cut <take> --draft` then `vysu video <take>` - the montage contract and grammar are in
-`demo.md` and in the skill **demo-video**. An `mflow` writes none of that: it does not film.
+`mrec` also leaves a **clip to show**: normalised once (H.264 `yuv420p`, a constant 30 frames/s -
+simctl and screenrecord only emit a frame when the screen changes, so a raw clip has no frame rate -,
+one keyframe per second, `+faststart`), ready for `vysu frame`; and `events.json` says which step
+ran between which clip seconds, with the **point it touched** in points (contract in `demo.md`). An
+`mflow` writes none of that: it does not film.
 
 ## Gotchas
 

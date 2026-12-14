@@ -67,11 +67,11 @@ export function evLog(line: string, start: string, end: string, ok: boolean): vo
 }
 
 // One transcode at the end of a take, so every consumer reads the same clip: H.264 yuv420p (what
-// Remotion, QuickTime and a browser all play), faststart, a keyframe every second — seeking one frame
+// QuickTime and a browser both play), faststart, a keyframe every second — seeking one frame
 // otherwise decodes a whole GOP — and even dimensions, which yuv420p requires. Constant frame rate:
 // simctl and screenrecord only emit a frame when the screen changes (a 19 s take came back as 106
 // frames on a 600 timebase), so a mobile clip has no native cadence to keep; resampling to a fixed
-// rate makes second N frame N × fps, which is what Remotion trims on.
+// rate makes second N frame N × fps, which is what events.json counts on.
 export async function clipNormalize(out: string, src: string, fps: number): Promise<void> {
   const tmp = `${out}.norm.mp4`;
   const r = await run('ffmpeg', [

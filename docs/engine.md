@@ -42,7 +42,6 @@ the parts, and how a change is checked. What vysu does for its users is in the
 | `connectors/` | the contracts of auth connectors and push drivers (`README.md`) and the templates a project copies (`example.mjs`, and `auth/example.sh` for the bash form) |
 | `templates/` | `config.example` (what `vysu init` writes), the agents snippet, the checker agent, the Stop hooks |
 | `skill/` | the skills `vysu init` installs into a project |
-| `remotion/` | the video toolkit `vysu video` renders with, installed on its first run |
 | `assets/` | the Inter faces and the glyph outlines drawn from them (`node scripts/build-glyphs.ts` when a font changes) |
 | `test/` | unit tests, the platform smoke, fixtures |
 | `scripts/` | `bench.ts` (paired timings of two engines), `build-glyphs.ts` |
@@ -75,8 +74,8 @@ breaking change for a project that had one.
 - **Config** (`src/core/config.ts`, reached through `config()` of `src/core/ctx.ts`): `get(KEY,
   default)`, `need(KEY, why)` (dies naming the key), `needProject()`, `origin(KEY)` (`env`, `config`,
   `machine.env`, `devices.env`, `default`), `projectPath(p)`, the paths (`state`, `shots`, `logs`,
-  `locks`, `claims`, `personas`, `locales`, `webRepo`, `mobileDir`, `androidSdk`, `remotion`), and
-  the environment of a child process (`childEnv()`, `exportedEnv()`).
+  `locks`, `claims`, `personas`, `locales`, `webRepo`, `mobileDir`, `androidSdk`), and the
+  environment of a child process (`childEnv()`, `exportedEnv()`).
 - **Errors** (`src/core/errors.ts`): `die(msg, next?)` throws and crosses every await, so nothing
   catches a `VysuError` except to add context; `exit(code)`, `log()`, `onCleanup(fn, sync?)`.
 - **Report lines** (`src/core/ui.ts`): `ok`, `warn`, `miss`, `info`, `head`, `summary`,
@@ -173,9 +172,8 @@ no shell pipelines, a tool found with `which()`, a config's command line run wit
 
 ## Switches for a contributor
 
-- `VYSU_RUNTIME=bun` — the launchers run `src/cli.ts` on Bun. agent-browser, agent-device and the
-  video render still need a `node` on the PATH (`nodeVersion()` in `src/setup/engine.ts`,
-  `src/cmd/video.ts`).
+- `VYSU_RUNTIME=bun` — the launchers run `src/cli.ts` on Bun. agent-browser and agent-device still
+  need a `node` on the PATH (`nodeVersion()` in `src/setup/engine.ts`).
 - `VYSU_AGENT_DEVICE=cli` — every device call goes through the `agent-device` command instead of its
   library client. The client is loaded from the package the `agent-device` on the PATH runs, so it
   talks to the same daemon, and falls back to the command on its own when it is missing, older than

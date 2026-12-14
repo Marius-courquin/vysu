@@ -179,7 +179,7 @@ export async function mrec(argv: string[]): Promise<number> {
   say(video);
   // The motion report reads the RAW take, at its own --fps: the recorder stamps each frame at the
   // instant the screen changed, which is what finds a three-frame hairline. The clip is normalized
-  // only afterwards, to the rate the montage renders at, and that is what events.json describes.
+  // only afterwards, to CLIP_FPS, and that is what events.json describes.
   const motion = await tool('motion', [video, ...args]);
   writeFileSync(join(dir, 'motion.txt'), motion.stdout);
   if (motion.stdout) process.stdout.write(motion.stdout);

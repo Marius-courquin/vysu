@@ -23,7 +23,7 @@ import { firstSentence, msOf, plainWords, pyG, secondsOk, shellWords, WordsError
 
 const since = (t0: string): string => (Number(now()) - Number(t0)).toFixed(1);
 
-// The point an answer acted on, for a recording's ripple: « x y ».
+// The point an answer acted on, for a recording's events.json: « x y ».
 function target(d: Answer['data']): string {
   const x = d.x;
   const y = d.y;
@@ -32,8 +32,8 @@ function target(d: Answer['data']): string {
 const firstLine = (s: unknown): string => (typeof s === 'string' && s ? (s.split('\n')[0] ?? '') : '');
 
 // Every press goes through --json: the answer carries the point that was hit (data.x / data.y), the
-// only place a tap's coordinates ever exist, and a recording needs them to draw its ripple. The human
-// line stays what it was — agent-device's own « Tapped label="…" (166, 822) ».
+// only place a tap's coordinates ever exist, and a recording writes them as the step's target. The
+// human line stays what it was — agent-device's own « Tapped label="…" (166, 822) ».
 // Why the last press that found nothing failed, in agent-device's words: all a label that is on
 // screen and still not pressed has to say for itself.
 let pressError = '';
@@ -502,7 +502,7 @@ export async function mobileStep(p: Platform, shots: string, step: string): Prom
     return w ? mtap(p, w) : false;
   }
   // A bare press / longpress is agent-device's own verb, and its answer holds the point it hit: worth
-  // the same --json round-trip as a `tap`, so a recording gets a ripple out of it too, and a refusal
+  // the same --json round-trip as a `tap`, so a recording gets its target too, and a refusal
   // says why (« Android system dialog is blocking press »).
   if (is('press') || is('longpress')) {
     const w = words(step);

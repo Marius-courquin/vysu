@@ -192,12 +192,6 @@ VYSU_AUTH='none'
 # Where a send goes instead of the real FCM endpoint. For tests only.
 # VYSU_FCM_ENDPOINT='http://localhost:8099/v1/projects/demo/messages:send'
 
-# --- video ------------------------------------------------------------------------------------------
-
-# The video theme `vysu cut --draft` writes into the new cut.json: themes/<name>/theme.json beside
-# this file first, then the engine's own. A render reads the theme from cut.json. Default: default
-# VYSU_THEME='default'
-
 # --- delegated checks -------------------------------------------------------------------------------
 
 # The model a visual-checker sub-agent runs on, per agent tool: the caller spawns the checker with

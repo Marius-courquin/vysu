@@ -113,8 +113,8 @@ export async function webGo(persona: string, url: string, reload = false): Promi
   return brunStep(persona);
 }
 
-// Only when a recording is in flight, and never fatal: a box that cannot be found costs a ripple,
-// not a step.
+// Only when a recording is in flight, and never fatal: a box that cannot be found costs the step its
+// target in events.json, not the step.
 export async function webBoxOf(persona: string, label: string, field: boolean): Promise<string> {
   const r = await ab(persona, ['eval', boxOfJs(label, field)], { stderr: 'drop' });
   return evalValue(r.stdout);
@@ -174,7 +174,7 @@ export async function webClick(persona: string, label: string, partial = false):
   return (await ab(persona, ['wait', '300'])).code === 0;
 }
 
-// Where a click is about to land, « x y w h » in CSS pixels, or '' (a ripple lost, not a step).
+// Where a click is about to land, « x y w h » in CSS pixels, or '' (a target lost, not a step).
 async function boxOf(persona: string, target: string): Promise<string> {
   try {
     const d = (JSON.parse(lastLine((await ab(persona, ['get', 'box', target, '--json'], { stderr: 'drop' })).stdout)) as { data?: Record<string, number> }).data ?? {};
